@@ -1,0 +1,43 @@
+{
+  "background_color": "#1c0f22",
+  "categories": [
+    "books",
+    "entertainment"
+  ],
+  "description": "App de leitura para acompanhar romances: estante, progresso, estrelas e números. De dia Capítulo & Café, à noite Lua & Capítulo.",
+  "dir": "ltr",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "id": "./",
+  "lang": "pt-BR",
+  "name": "Lua & Capítulo — seu app de leitura",
+  "scope": "./",
+  "short_name": "Lua & Capítulo",
+  "start_url": "./",
+  "theme_color": "#1c0f22"
+}
