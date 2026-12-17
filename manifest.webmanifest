@@ -9,13 +9,13 @@
   "display": "standalone",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "icon-livro.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icon.svg",
+      "src": "icon-livro.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
