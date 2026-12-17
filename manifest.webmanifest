@@ -9,28 +9,16 @@
   "display": "standalone",
   "icons": [
     {
-      "purpose": "any",
-      "sizes": "192x192",
-      "src": "icon-192.png",
-      "type": "image/png"
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     },
     {
-      "purpose": "any",
-      "sizes": "512x512",
-      "src": "icon-512.png",
-      "type": "image/png"
-    },
-    {
-      "purpose": "maskable",
-      "sizes": "192x192",
-      "src": "icon-192.png",
-      "type": "image/png"
-    },
-    {
-      "purpose": "maskable",
-      "sizes": "512x512",
-      "src": "icon-512.png",
-      "type": "image/png"
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ],
   "id": "./",
