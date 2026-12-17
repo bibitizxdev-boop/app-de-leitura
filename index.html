@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Lua &amp; Capítulo — app de leitura</title>
+<meta name="description" content="App de leitura para acompanhar romances e romantasia: estante, progresso, estrelas e números. De dia Capítulo &amp; Café, à noite Lua &amp; Capítulo.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7ecdc">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c0f22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lua &amp; Capítulo">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+  /* Dia — Capítulo & Café: creme, marrom, rosa queimado, caramelo */
+  :root{
+    color-scheme: light dark;
+    --bg:#f7ecdc; --surface:#fffaf1; --surface-2:#f3e2cb;
+    --text:#3d2417; --dim:#8a6a55; --border:#e6d2b8;
+    --accent:#a44a5e; --on-accent:#fff7ea; --gold:#b07f2e;
+    --wine:#8e2447; --plum:#4a2b3a; --radius:18px;
+    --star-dot:rgba(176,127,46,.35);
+    --header-bg:rgba(247,236,220,.88); --nav-bg:rgba(255,250,241,.94);
+    --track:rgba(61,36,23,.14);
+    --shadow:0 1px 3px rgba(61,36,23,.08);
+  }
+  /* Noite — Lua & Capítulo: preto ameixa, vinho, dourado, creme */
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1c0f22; --surface:#2a1633; --surface-2:#371d42;
+      --text:#f5ead9; --dim:#b8a3c2; --border:#452a52;
+      --accent:#b02e57; --on-accent:#fdf3e3; --gold:#c9a24b;
+      --plum:#2a1633;
+      --star-dot:rgba(233,201,130,.55);
+      --header-bg:rgba(28,15,34,.88); --nav-bg:rgba(36,19,45,.94);
+      --track:rgba(255,255,255,.12);
+      --shadow:0 1px 3px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--text);
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 8%, var(--star-dot) 50%, transparent 51%),
+      radial-gradient(1px 1px at 32% 4%, var(--star-dot) 50%, transparent 51%),
+      radial-gradient(2px 2px at 58% 12%, var(--star-dot) 50%, transparent 51%),
+      radial-gradient(1px 1px at 76% 6%, var(--star-dot) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 90% 16%, var(--star-dot) 50%, transparent 51%),
+      radial-gradient(1px 1px at 22% 20%, var(--star-dot) 50%, transparent 51%),
+      radial-gradient(1px 1px at 68% 24%, var(--star-dot) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 44% 30%, var(--star-dot) 50%, transparent 51%),
+      radial-gradient(1px 1px at 6% 38%, var(--star-dot) 50%, transparent 51%),
+      radial-gradient(1px 1px at 95% 42%, var(--star-dot) 50%, transparent 51%);
+    background-repeat:no-repeat;
+    min-height:100dvh;
+  }
+  .display{font-family:"Cormorant Garamond",Georgia,serif}
+  button{font:inherit; cursor:pointer; border:none; background:none; color:inherit}
+  button:active{transform:scale(.97)}
+  .col{position:relative; margin:0 auto; width:100%; max-width:480px; min-height:100dvh; display:flex; flex-direction:column}
+  @media (min-width:560px){ .col{border-left:1px solid var(--border); border-right:1px solid var(--border)} }
+
+  header{position:sticky; top:0; z-index:30; background:var(--header-bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); padding-top:env(safe-area-inset-top,0px)}
+  .head-row{display:flex; align-items:center; gap:12px; padding:12px 20px}
+  .moon-badge{flex:none; width:40px; height:40px; border-radius:50%; background:var(--plum); color:#e9c982; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1px rgba(201,162,75,.5)}
+  .head-title{flex:1; min-width:0}
+  .head-title .name{font-size:22px; font-weight:700; line-height:1}
+  .head-title .sub{margin-top:3px; font-size:12px; color:var(--dim); display:flex; align-items:center; gap:4px}
+  .add-btn{flex:none; width:40px; height:40px; border-radius:50%; background:var(--accent); color:var(--on-accent); display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,.18)}
+
+  main{flex:1; padding:0 20px 128px}
+  h1.greet{font-size:38px; font-weight:700; line-height:1.1; margin:16px 0 0}
+  .greet-sub{font-size:20px; font-style:italic; color:var(--dim); margin:4px 0 0}
+  h1.page{font-size:38px; font-weight:700; margin:16px 0 0}
+  .page-sub{font-size:14px; color:var(--dim); margin:6px 0 0}
+  .sect-label{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); margin:26px 0 12px}
+  .sect-label svg{color:var(--gold)}
+  .sect-label .heart{color:var(--accent); display:inline-flex}
+
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow)}
+  .empty{margin-top:32px; padding:26px 24px; text-align:center}
+  .empty .moon-badge{width:64px; height:64px; margin:0 auto}
+  .empty h2{font-size:25px; font-weight:700; margin:16px 0 0; line-height:1.2}
+  .empty p{font-size:14px; line-height:1.55; color:var(--dim); max-width:310px; margin:10px auto 0}
+  .btn-primary{display:inline-flex; align-items:center; gap:8px; background:var(--accent); color:var(--on-accent); font-size:14px; font-weight:600; padding:13px 24px; border-radius:999px; box-shadow:0 4px 12px rgba(0,0,0,.16); margin-top:20px; min-height:44px}
+
+  .hero{border-radius:var(--radius); padding:20px; color:#f5ead9; box-shadow:0 8px 22px rgba(0,0,0,.25); border:1px solid rgba(201,162,75,.35);
+    background:linear-gradient(150deg,#2a1633 0%,#4a1230 70%,#8e2447 130%)}
+  .hero-top{display:flex; gap:16px}
+  .genre-chip{display:inline-block; background:rgba(255,255,255,.1); color:#e9c982; border:1px solid rgba(233,201,130,.4); font-size:11px; font-weight:500; padding:3px 10px; border-radius:999px}
+  .hero h3{font-size:27px; font-weight:700; line-height:1.15; margin:8px 0 0}
+  .hero .author{font-size:14px; color:#d8c3e0; margin:3px 0 0}
+  .hero .stars{margin-top:8px}
+  .hero .prog{margin-top:20px}
+  .hero .prog-label{font-size:14px; color:#e9dcc3; margin-top:8px}
+  .hero .note{font-size:18px; font-style:italic; line-height:1.35; color:#f0dfc0; margin:12px 0 0}
+  .hero-actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:20px}
+  .btn-gold{display:inline-flex; align-items:center; gap:8px; background:#c9a24b; color:#2a1633; font-size:14px; font-weight:700; padding:11px 20px; border-radius:999px; box-shadow:0 4px 10px rgba(0,0,0,.25); min-height:42px}
+  .btn-ghost{display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.1); color:#f5ead9; border:1px solid rgba(255,255,255,.3); font-size:14px; font-weight:600; padding:11px 20px; border-radius:999px; min-height:42px}
+
+  .cover{position:relative; flex:none; width:64px; height:96px; border-radius:3px 7px 7px 3px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,.3)}
+  .cover.lg{width:96px; height:144px}
+  .cover::before{content:""; position:absolute; top:0; bottom:0; left:0; width:5px; background:rgba(0,0,0,.25); z-index:1}
+  .cover-in{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:10px 8px; text-align:center}
+  .cover-in svg{color:#e9c982; flex:none}
+  .cover-title{font-weight:600; line-height:1.2; color:#f5ead9; font-size:11px; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
+  .cover.lg .cover-title{font-size:16px}
+  .cover-author{width:100%; font-size:8px; letter-spacing:.14em; text-transform:uppercase; color:#e9c982; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  .bar{height:8px; width:100%; border-radius:999px; background:var(--track); overflow:hidden}
+  .hero .bar{background:rgba(255,255,255,.16)}
+  .bar > div{height:100%; border-radius:999px; background:linear-gradient(90deg,var(--wine),var(--gold)); transition:width .5s ease}
+  .stars{display:inline-flex; align-items:center; gap:2px; color:var(--gold)}
+  .stars .off{color:var(--dim); opacity:.4}
+
+  .summary{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:28px}
+  .summary button{padding:16px 10px; text-align:center; border-radius:var(--radius)}
+  .summary .num{display:block; font-size:32px; font-weight:700; color:var(--accent); line-height:1}
+  .summary .lab{display:block; font-size:12px; font-weight:500; color:var(--dim); margin-top:5px}
+
+  ul.rows{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+  .row{display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px; border-radius:var(--radius)}
+  .row .info{flex:1; min-width:0}
+  .row .title{display:block; font-size:20px; font-weight:700; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .row .author{display:block; font-size:14px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .row .meta{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:7px; font-size:12px; color:var(--dim)}
+  .row .prog{margin-top:9px}
+  .row .prog-label{font-size:12px; color:var(--dim); margin-top:5px}
+  .row .note{display:block; font-size:16px; font-style:italic; color:var(--dim); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .row .pencil{flex:none; color:var(--dim); display:inline-flex}
+  .chip{display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--dim)}
+  .chip.reading{background:rgba(142,36,71,.14); color:var(--accent); border-color:rgba(164,74,94,.45)}
+  .chip.read{background:rgba(201,162,75,.16); color:var(--gold); border-color:rgba(201,162,75,.45)}
+  .see-all{margin-top:14px; font-size:14px; font-weight:600; color:var(--accent); padding:8px 4px; min-height:36px}
+
+  .search{position:relative; margin-top:20px}
+  .search svg{position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--dim); pointer-events:none}
+  .search input{width:100%; font:inherit; font-size:14px; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:13px 16px 13px 40px; outline:none; box-shadow:var(--shadow); min-height:46px}
+  .search input:focus{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent)}
+  .search input::placeholder{color:var(--dim)}
+  .filters{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px}
+  .filters button{font-size:14px; font-weight:600; padding:9px 16px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--dim); min-height:38px}
+  .filters button[aria-pressed="true"]{background:var(--accent); color:var(--on-accent); border-color:var(--accent)}
+  .shelf-empty{margin-top:44px; text-align:center; color:var(--dim)}
+  .shelf-empty svg{color:var(--gold)}
+  .shelf-empty p{font-size:14px; margin:12px auto 0; max-width:300px; line-height:1.55}
+
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:24px}
+  .stat{padding:16px}
+  .stat .lab{font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--dim); margin:0}
+  .stat .val{font-size:38px; font-weight:700; line-height:1; color:var(--accent); margin:6px 0 0}
+  .stat .hint{font-size:12px; color:var(--dim); margin:7px 0 0}
+  .panel{margin-top:20px; padding:20px}
+  .panel h2{font-size:24px; font-weight:700; margin:0}
+  .genre-row{margin-top:15px}
+  .genre-row .top{display:flex; justify-content:space-between; align-items:baseline; font-size:14px}
+  .genre-row .count{color:var(--dim)}
+  .genre-row .bar{margin-top:6px; background:var(--surface-2)}
+  .fav{display:flex; align-items:center; gap:16px; margin-top:14px}
+  .fav .title{font-size:24px; font-weight:700; line-height:1.15; margin:0}
+  .fav .author{font-size:14px; color:var(--dim); margin:3px 0 0}
+  .fav .stars{margin-top:7px}
+
+  footer{margin-top:44px; text-align:center}
+  .seal{display:inline-flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--border); color:var(--dim); font-size:12px; font-weight:500; padding:7px 14px; border-radius:999px}
+  .seal svg{color:var(--gold)}
+  .foot-note{font-size:12px; line-height:1.6; color:var(--dim); max-width:330px; margin:14px auto 0}
+
+  nav{position:fixed; left:0; right:0; bottom:0; z-index:30; margin:0 auto; width:100%; max-width:480px;
+    background:var(--nav-bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border-top:1px solid var(--border);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))}
+  .nav-grid{display:grid; grid-template-columns:1fr 1fr 1fr 1fr; align-items:end; padding:6px 8px 4px}
+  .nav-btn{display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; font-weight:500; color:var(--dim); padding:6px 0 4px; border-radius:12px; min-height:46px}
+  .nav-btn[aria-current="page"]{color:var(--accent)}
+  .nav-add-wrap{display:flex; justify-content:center}
+  .nav-add{width:56px; height:56px; margin-top:-26px; border-radius:50%; background:var(--accent); color:var(--on-accent);
+    display:flex; align-items:center; justify-content:center; box-shadow:0 8px 18px rgba(0,0,0,.28), 0 0 0 4px var(--bg)}
+
+  .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); z-index:40;
+    width:max-content; max-width:90%; background:var(--plum); color:#f5ead9; border:1px solid rgba(201,162,75,.45);
+    font-size:14px; font-weight:500; text-align:center; padding:11px 18px; border-radius:999px; box-shadow:0 10px 24px rgba(0,0,0,.3);
+    animation:fade-in .2s ease-out}
+
+  .sheet-wrap{position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; justify-content:center}
+  .backdrop{position:absolute; inset:0; background:rgba(0,0,0,.55); animation:fade-in .2s ease-out; width:100%}
+  .sheet{position:relative; width:100%; max-width:480px; max-height:92dvh; overflow-y:auto; background:var(--surface);
+    border-radius:26px 26px 0 0; padding:16px 20px calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    box-shadow:0 -12px 34px rgba(0,0,0,.35); animation:sheet-up .25s ease-out}
+  .grab{width:48px; height:6px; border-radius:999px; background:var(--border); margin:0 auto 14px}
+  .sheet-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px}
+  .sheet-head h2{font-size:30px; font-weight:700; line-height:1.15; margin:0}
+  .close-btn{flex:none; width:38px; height:38px; border-radius:50%; background:var(--surface-2); color:var(--dim); display:flex; align-items:center; justify-content:center}
+  .fields{margin-top:20px; display:flex; flex-direction:column; gap:20px}
+  .field label, .field legend{display:block; font-size:14px; font-weight:600; margin-bottom:7px; padding:0}
+  fieldset.field{border:none; margin:0; padding:0}
+  .input{width:100%; font:inherit; font-size:14px; color:var(--text); background:var(--bg); border:1px solid var(--border);
+    border-radius:12px; padding:11px 14px; outline:none; min-height:44px}
+  .input:focus{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent)}
+  .input::placeholder{color:var(--dim)}
+  textarea.input{resize:none}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .seg{display:grid; gap:8px}
+  .seg.three{grid-template-columns:repeat(3,1fr)}
+  .seg.two-seg{grid-template-columns:1fr 1fr}
+  .seg button{font-size:14px; font-weight:600; padding:11px 10px; border-radius:999px; border:1px solid var(--border); background:var(--bg); color:var(--dim); min-height:42px}
+  .seg button[aria-pressed="true"]{background:var(--accent); color:var(--on-accent); border-color:var(--accent)}
+  .seg.plum button[aria-pressed="true"]{background:var(--plum); color:#f5ead9; border-color:rgba(201,162,75,.6)}
+  .sub-label{font-size:14px; color:var(--dim); font-weight:400}
+  .percent-head{display:flex; justify-content:space-between; align-items:baseline}
+  .percent-val{font-size:26px; font-weight:700; color:var(--accent)}
+  input[type="range"]{width:100%; accent-color:var(--gold); padding:10px 0; min-height:40px}
+  .rate{display:flex; align-items:center; gap:4px}
+  .rate button{width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--gold)}
+  .rate button .off{color:var(--dim); opacity:.4}
+  .rate .rate-lab{font-size:14px; color:var(--dim); margin-left:4px}
+  .error{background:rgba(142,36,71,.1); border:1px solid rgba(164,74,94,.4); color:var(--accent);
+    font-size:14px; font-weight:500; padding:12px 16px; border-radius:12px; margin:0}
+  .save-btn{width:100%; background:var(--accent); color:var(--on-accent); font-size:16px; font-weight:700;
+    padding:15px; border-radius:999px; box-shadow:0 5px 14px rgba(0,0,0,.18); min-height:52px}
+  .delete-btn{margin:0 auto; display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; color:var(--accent); padding:10px 16px; min-height:42px}
+  .confirm{background:rgba(142,36,71,.1); border:1px solid rgba(164,74,94,.35); border-radius:16px; padding:16px; text-align:center}
+  .confirm p{font-size:14px; font-weight:500; margin:0}
+  .confirm .btns{display:flex; justify-content:center; gap:10px; margin-top:13px; flex-wrap:wrap}
+  .confirm .yes{background:var(--accent); color:var(--on-accent); font-size:14px; font-weight:700; padding:11px 20px; border-radius:999px; min-height:42px}
+  .confirm .no{background:var(--surface); border:1px solid var(--border); font-size:14px; font-weight:600; padding:11px 20px; border-radius:999px; min-height:42px}
+
+  @keyframes sheet-up{from{transform:translateY(24px); opacity:0} to{transform:translateY(0); opacity:1}}
+  @keyframes fade-in{from{opacity:0} to{opacity:1}}
+  @media (prefers-reduced-motion: reduce){ .sheet,.backdrop,.toast{animation:none} .bar > div{transition:none} }
+</style>
+</head>
+<body>
+<div class="col">
+  <header>
+    <div class="head-row">
+      <span class="moon-badge" aria-hidden="true" id="head-moon"></span>
+      <div class="head-title">
+        <div class="name display" id="head-name">Lua &amp; Capítulo</div>
+        <div class="sub">seu app de leitura <span id="head-coffee" aria-hidden="true" style="display:inline-flex"></span></div>
+      </div>
+      <button type="button" class="add-btn" id="head-add" aria-label="Adicionar livro"></button>
+    </div>
+  </header>
+
+  <main id="main"></main>
+
+  <nav aria-label="Navegação do app">
+    <div class="nav-grid">
+      <button type="button" class="nav-btn" data-tab="inicio"></button>
+      <button type="button" class="nav-btn" data-tab="estante"></button>
+      <div class="nav-add-wrap">
+        <button type="button" class="nav-add" id="nav-add" aria-label="Cadastrar livro novo"></button>
+      </div>
+      <button type="button" class="nav-btn" data-tab="numeros"></button>
+    </div>
+  </nav>
+
+  <div id="overlay"></div>
+</div>
+
+<script>
+"use strict";
+/* ---------- ícones (SVG inline, traço estilo Lucide) ---------- */
+function icon(paths, size, filled){
+  return '<svg width="'+(size||20)+'" height="'+(size||20)+'" viewBox="0 0 24 24" fill="'+(filled?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
+}
+var I = {
+  moon: function(s){ return icon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', s, true); },
+  coffee: function(s){ return icon('<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/>', s); },
+  plus: function(s){ return icon('<path d="M5 12h14"/><path d="M12 5v14"/>', s); },
+  home: function(s){ return icon('<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>', s); },
+  library: function(s){ return icon('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>', s); },
+  chart: function(s){ return icon('<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>', s); },
+  bookOpen: function(s){ return icon('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>', s); },
+  bookmark: function(s){ return icon('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>', s); },
+  check: function(s){ return icon('<path d="M20 6 9 17l-5-5"/>', s); },
+  heart: function(s){ return icon('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>', s); },
+  pencil: function(s){ return icon('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>', s); },
+  search: function(s){ return icon('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', s); },
+  star: function(s, filled, off){
+    return '<svg class="'+(off?"off":"")+'" width="'+(s||14)+'" height="'+(s||14)+'" viewBox="0 0 24 24" fill="'+(filled?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+  },
+  trash: function(s){ return icon('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', s); },
+  x: function(s){ return icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', s); },
+  sparkles: function(s){ return icon('<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>', s); }
+};
+
+/* ---------- dados: estante salva no navegador de quem visita ---------- */
+var STORAGE_KEY = "lua-e-capitulo-estante-v1";
+var STATUS_LABEL = { want:"Quero ler", reading:"Lendo", read:"Lido" };
+var GENRES = ["Romantasia","Romance","Fantasia","Romance contemporâneo","Dark romance","Young adult","Suspense","Ficção científica","Clássico","Outro"];
+var COVER_GRADIENTS = [
+  "linear-gradient(150deg,#4a1230 0%,#8e2447 55%,#c25e7a 100%)",
+  "linear-gradient(150deg,#24102e 0%,#4a2160 55%,#7a4a8e 100%)",
+  "linear-gradient(150deg,#2e1a0f 0%,#6b3a1e 55%,#b07f2e 100%)",
+  "linear-gradient(150deg,#12242e 0%,#1e4a5e 55%,#3a7a8e 100%)",
+  "linear-gradient(150deg,#2e0f1a 0%,#5e1e3a 55%,#a44a5e 100%)",
+  "linear-gradient(150deg,#1a1a2e 0%,#33335e 55%,#5e5ea4 100%)"
+];
+
+function loadBooks(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return [];
+    var parsed = JSON.parse(raw);
+    if(!Array.isArray(parsed)) return [];
+    return parsed.filter(function(b){ return b && typeof b.title === "string" && b.title.trim(); });
+  }catch(e){ return []; }
+}
+function saveBooks(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(books)); }catch(e){}
+}
+
+var books = loadBooks();
+var tab = "inicio";
+var filter = "all";
+var search = "";
+var noticeTimer = null;
+
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function coverGradient(title){
+  var hash = 0;
+  for(var i=0;i<title.length;i++) hash = (hash*31 + title.charCodeAt(i)) >>> 0;
+  return COVER_GRADIENTS[hash % COVER_GRADIENTS.length];
+}
+function progressPct(book){
+  if(book.status === "read") return 100;
+  if(book.totalPages && book.currentPage != null)
+    return Math.min(100, Math.round((book.currentPage / book.totalPages) * 100));
+  return book.percent || 0;
+}
+function progressLabel(book){
+  var pct = progressPct(book);
+  if(book.totalPages && book.currentPage != null)
+    return "página " + book.currentPage + " de " + book.totalPages + " · " + pct + "%";
+  if(book.status === "read") return "terminado";
+  return pct + "% lido";
+}
+function greeting(){
+  var h = new Date().getHours();
+  if(h < 12) return "Bom dia";
+  if(h < 18) return "Boa tarde";
+  return "Boa noite";
+}
+function byStatus(s){ return books.filter(function(b){ return b.status === s; }); }
+
+function coverHtml(book, lg){
+  return '<div class="cover'+(lg?" lg":"")+'" aria-hidden="true" style="background:'+coverGradient(book.title)+'">'
+    + '<div class="cover-in">' + I.moon(lg?16:14)
+    + '<div class="cover-title display">' + esc(book.title) + '</div>'
+    + '<div class="cover-author">' + esc(book.author || "Lua & Capítulo") + '</div>'
+    + '</div></div>';
+}
+function starsHtml(rating, size){
+  var out = '<span class="stars" role="img" aria-label="Avaliação: '+rating+' de 5 estrelas">';
+  for(var n=1;n<=5;n++) out += I.star(size||14, n<=rating, n>rating);
+  return out + '</span>';
+}
+function barHtml(pct){
+  return '<div class="bar" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso: '+pct+'%"><div style="width:'+pct+'%"></div></div>';
+}
+function chipHtml(status){
+  var ic = status==="want" ? I.bookmark(12) : status==="reading" ? I.bookOpen(12) : I.check(12);
+  return '<span class="chip '+status+'">' + ic + STATUS_LABEL[status] + '</span>';
+}
+function rowHtml(book){
+  var pct = progressPct(book);
+  var html = '<li><button type="button" class="row card" data-edit="'+esc(book.id)+'" aria-label="Editar '+esc(book.title)+'">'
+    + coverHtml(book)
+    + '<span class="info">'
+    + '<span class="title display">' + esc(book.title) + '</span>';
+  if(book.author) html += '<span class="author">de ' + esc(book.author) + '</span>';
+  html += '<span class="meta">' + chipHtml(book.status);
+  if(book.genre) html += '<span>' + esc(book.genre) + '</span>';
+  if(book.rating) html += starsHtml(book.rating, 12);
+  html += '</span>';
+  if(book.status === "reading"){
+    html += '<span class="prog" style="display:block">' + barHtml(pct)
+      + '<span class="prog-label" style="display:block">' + esc(progressLabel(book)) + '</span></span>';
+  }
+  if(book.note) html += '<span class="note display">“' + esc(book.note) + '”</span>';
+  html += '</span><span class="pencil">' + I.pencil(16) + '</span></button></li>';
+  return html;
+}
+function footerHtml(){
+  return '<footer>'
+    + '<span class="seal">' + I.sparkles(14) + 'projeto de estudos</span>'
+    + '<p class="foot-note">Sua estante fica salva neste aparelho, só pra você. '
+    + 'Pra usar como app, abre o menu do navegador e toca em “Adicionar à tela inicial”.</p>'
+    + '</footer>';
+}
+
+/* ---------- telas ---------- */
+function homeHtml(){
+  var reading = byStatus("reading"), want = byStatus("want"), read = byStatus("read");
+  var hero = reading[0] || null;
+  var html = '<h1 class="greet display">' + greeting() + '</h1>'
+    + '<p class="greet-sub display">qual capítulo te espera hoje?</p>';
+
+  if(books.length === 0){
+    html += '<section class="empty card">'
+      + '<span class="moon-badge" aria-hidden="true">' + I.moon(32) + '</span>'
+      + '<h2 class="display">Sua estante está esperando o primeiro capítulo</h2>'
+      + '<p>Cadastra um romance ou uma romantasia que você está lendo (ou querendo ler) e acompanha páginas, estrelas e notinhas por aqui.</p>'
+      + '<button type="button" class="btn-primary" data-add>' + I.plus(16) + 'Cadastrar meu primeiro livro</button>'
+      + '</section>';
+  } else if(hero){
+    html += '<section aria-label="Lendo agora">'
+      + '<h2 class="sect-label">' + I.bookOpen(16) + 'Lendo agora</h2>'
+      + '<article class="hero"><div class="hero-top">'
+      + coverHtml(hero, true)
+      + '<div style="min-width:0;flex:1">';
+    if(hero.genre) html += '<span class="genre-chip">' + esc(hero.genre) + '</span>';
+    html += '<h3 class="display">' + esc(hero.title) + '</h3>';
+    if(hero.author) html += '<p class="author">de ' + esc(hero.author) + '</p>';
+    if(hero.rating) html += '<div class="stars">' + starsHtml(hero.rating, 14) + '</div>';
+    html += '</div></div>'
+      + '<div class="prog">' + barHtml(progressPct(hero))
+      + '<p class="prog-label">' + esc(progressLabel(hero)) + '</p></div>';
+    if(hero.note) html += '<p class="note display">“' + esc(hero.note) + '”</p>';
+    html += '<div class="hero-actions">'
+      + '<button type="button" class="btn-gold" data-edit="' + esc(hero.id) + '">' + I.pencil(16) + 'Atualizar progresso</button>'
+      + '<button type="button" class="btn-ghost" data-finish="' + esc(hero.id) + '">' + I.check(16) + 'Terminei!</button>'
+      + '</div></article>';
+    if(reading.length > 1){
+      html += '<h3 class="sect-label" style="text-transform:none;letter-spacing:0;font-size:14px">Também lendo</h3>'
+        + '<ul class="rows">' + reading.slice(1).map(rowHtml).join("") + '</ul>';
+    }
+    html += '</section>';
+  } else {
+    html += '<section class="empty card" style="margin-top:24px">'
+      + '<span style="color:var(--gold);display:inline-flex">' + I.bookOpen(32) + '</span>'
+      + '<h2 class="display">Nenhum livro em andamento</h2>'
+      + '<p>' + (want.length > 0
+          ? 'Sua lista de “quero ler” está te esperando. Escolhe o próximo?'
+          : 'Cadastra um livro novo pra começar a próxima leitura.') + '</p>'
+      + (want.length > 0
+          ? '<button type="button" class="btn-primary" data-goshelf="want">Ver minha lista</button>'
+          : '<button type="button" class="btn-primary" data-add>Cadastrar livro</button>')
+      + '</section>';
+  }
+
+  if(books.length > 0){
+    html += '<section class="summary" aria-label="Resumo da estante">'
+      + summaryBtn("read", read.length, "Lidos")
+      + summaryBtn("reading", reading.length, "Lendo")
+      + summaryBtn("want", want.length, "Quero ler")
+      + '</section>';
+    if(want.length > 0){
+      html += '<section aria-label="Quero ler em seguida">'
+        + '<h2 class="sect-label"><span class="heart">' + I.heart(16) + '</span>Quero ler em seguida</h2>'
+        + '<ul class="rows">' + want.slice(0,3).map(rowHtml).join("") + '</ul>';
+      if(want.length > 3)
+        html += '<button type="button" class="see-all" data-goshelf="want">Ver todos os ' + want.length + ' da lista →</button>';
+      html += '</section>';
+    }
+  }
+  return html + footerHtml();
+}
+function summaryBtn(status, value, label){
+  return '<button type="button" class="card" data-goshelf="' + status + '" aria-label="' + label + ': ' + value + '. Ver na estante">'
+    + '<span class="num display">' + value + '</span><span class="lab">' + label + '</span></button>';
+}
+
+function shelfHtml(){
+  var counts = { all: books.length, want: byStatus("want").length, reading: byStatus("reading").length, read: byStatus("read").length };
+  var term = search.trim().toLowerCase();
+  var order = { reading:0, want:1, read:2 };
+  var visible = books.filter(function(b){ return filter === "all" || b.status === filter; })
+    .filter(function(b){
+      return !term || b.title.toLowerCase().indexOf(term) >= 0
+        || (b.author || "").toLowerCase().indexOf(term) >= 0
+        || (b.genre || "").toLowerCase().indexOf(term) >= 0;
+    })
+    .slice().sort(function(a,b){ return order[a.status] - order[b.status]; });
+
+  var chips = [["all","Todos"],["want","Quero ler"],["reading","Lendo"],["read","Lidos"]];
+  var html = '<h1 class="page display">Minha estante</h1>'
+    + '<p class="page-sub">' + (books.length === 0
+        ? 'Ainda vazia, esperando o primeiro livro.'
+        : books.length + (books.length === 1 ? ' livro' : ' livros') + ' por aqui. Toca num livro pra editar.') + '</p>'
+    + '<div class="search">' + I.search(16)
+    + '<input type="search" id="search-input" placeholder="Buscar por título, autora ou gênero…" aria-label="Buscar na estante" value="' + esc(search) + '">'
+    + '</div>'
+    + '<div class="filters" role="group" aria-label="Filtrar por status">'
+    + chips.map(function(c){
+        return '<button type="button" data-filter="' + c[0] + '" aria-pressed="' + (filter === c[0]) + '">' + c[1] + ' · ' + counts[c[0]] + '</button>';
+      }).join("")
+    + '</div>';
+
+  if(visible.length === 0){
+    html += '<div class="shelf-empty">' + I.moon(32) + '<p>'
+      + (term ? 'Nenhum livro encontrado pra “' + esc(search.trim()) + '”.'
+        : filter === "all" ? 'Nenhum livro ainda. Que tal cadastrar o primeiro?'
+        : 'Nenhum livro em “' + STATUS_LABEL[filter] + '” por enquanto.')
+      + '</p>';
+    if(!term) html += '<button type="button" class="btn-primary" data-add>' + I.plus(16) + 'Cadastrar livro</button>';
+    html += '</div>';
+  } else {
+    html += '<ul class="rows" style="margin-top:20px">' + visible.map(rowHtml).join("") + '</ul>';
+  }
+  return html + footerHtml();
+}
+
+function statsHtml(){
+  var read = byStatus("read"), reading = byStatus("reading"), want = byStatus("want");
+  var pagesRead = books.reduce(function(sum, b){
+    if(b.currentPage != null) return sum + b.currentPage;
+    if(b.status === "read" && b.totalPages != null) return sum + b.totalPages;
+    return sum;
+  }, 0);
+  var rated = books.filter(function(b){ return b.rating; });
+  var avg = rated.length ? rated.reduce(function(s,b){ return s + b.rating; },0) / rated.length : null;
+  var genreCounts = {};
+  books.forEach(function(b){ if(b.genre) genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1; });
+  var genres = Object.keys(genreCounts).map(function(g){ return [g, genreCounts[g]]; })
+    .sort(function(a,b){ return b[1] - a[1]; });
+  var maxGenre = genres.length ? genres[0][1] : 1;
+  var favorite = rated.slice().sort(function(a,b){ return b.rating - a.rating; })[0] || null;
+
+  var html = '<h1 class="page display">Meus números</h1>'
+    + '<p class="page-sub">Sua leitura em números, sem pressão.</p>';
+
+  if(books.length === 0){
+    html += '<div class="shelf-empty">' + I.chart(32)
+      + '<p>Assim que você cadastrar livros, suas estatísticas aparecem aqui: lidos, páginas e gêneros favoritos.</p>'
+      + '<button type="button" class="btn-primary" data-add>' + I.plus(16) + 'Cadastrar livro</button></div>';
+    return html + footerHtml();
+  }
+
+  function stat(label, value, hint){
+    return '<div class="stat card"><p class="lab">' + label + '</p>'
+      + '<p class="val display">' + value + '</p><p class="hint">' + hint + '</p></div>';
+  }
+  html += '<section class="stats" aria-label="Totais">'
+    + stat("Na estante", books.length, books.length === 1 ? "livro cadastrado" : "livros cadastrados")
+    + stat("Lidos", read.length, read.length === 1 ? "história terminada" : "histórias terminadas")
+    + stat("Lendo agora", reading.length, "em andamento")
+    + stat("Quero ler", want.length, "na lista de desejos")
+    + stat("Páginas lidas", pagesRead.toLocaleString("pt-BR"), "somando seu progresso")
+    + stat("Avaliação média", avg != null ? avg.toFixed(1).replace(".", ",") : "—",
+        rated.length ? "em " + rated.length + (rated.length === 1 ? " livro avaliado" : " livros avaliados") : "avalia um livro com estrelas")
+    + '</section>';
+
+  if(genres.length){
+    html += '<section class="panel card" aria-label="Por gênero"><h2 class="display">Por gênero</h2>'
+      + genres.map(function(g){
+          return '<div class="genre-row"><div class="top"><span>' + esc(g[0]) + '</span>'
+            + '<span class="count">' + g[1] + (g[1] === 1 ? ' livro' : ' livros') + '</span></div>'
+            + '<div class="bar"><div style="width:' + Math.round((g[1]/maxGenre)*100) + '%"></div></div></div>';
+        }).join("")
+      + '</section>';
+  }
+  if(favorite){
+    html += '<section class="panel card" aria-label="Favorito até agora">'
+      + '<h2 class="sect-label" style="margin:0"><span class="heart">' + I.heart(16) + '</span>Favorito até agora</h2>'
+      + '<div class="fav">' + coverHtml(favorite)
+      + '<div style="min-width:0"><p class="title display">' + esc(favorite.title) + '</p>'
+      + (favorite.author ? '<p class="author">de ' + esc(favorite.author) + '</p>' : '')
+      + '<div class="stars">' + starsHtml(favorite.rating, 16) + '</div>'
+      + '</div></div></section>';
+  }
+  return html + footerHtml();
+}
+
+/* ---------- render + navegação ---------- */
+var mainEl = document.getElementById("main");
+var overlayEl = document.getElementById("overlay");
+
+function render(){
+  mainEl.innerHTML = tab === "inicio" ? homeHtml() : tab === "estante" ? shelfHtml() : statsHtml();
+  var btns = document.querySelectorAll(".nav-btn");
+  btns.forEach(function(b){
+    if(b.getAttribute("data-tab") === tab) b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
+  var si = document.getElementById("search-input");
+  if(si){
+    si.addEventListener("input", function(){
+      search = si.value;
+      var pos = si.selectionStart;
+      render();
+      var again = document.getElementById("search-input");
+      if(again){ again.focus(); try{ again.setSelectionRange(pos, pos); }catch(e){} }
+    });
+  }
+}
+function goShelf(f){ filter = f; tab = "estante"; render(); window.scrollTo(0,0); }
+
+function showNotice(msg){
+  var old = document.querySelector(".toast");
+  if(old) old.remove();
+  var t = document.createElement("div");
+  t.className = "toast";
+  t.setAttribute("role","status");
+  t.textContent = msg;
+  document.body.appendChild(t);
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(function(){ t.remove(); }, 4000);
+}
+
+function finishBook(id){
+  var book = books.filter(function(b){ return String(b.id) === String(id); })[0];
+  if(!book) return;
+  book.status = "read";
+  if(book.totalPages) book.currentPage = book.totalPages;
+  else book.percent = 100;
+  saveBooks();
+  render();
+  showNotice("“" + book.title + "” marcado como lido. Que venha o próximo capítulo!");
+}
+
+document.addEventListener("click", function(e){
+  var navBtn = e.target.closest(".nav-btn");
+  if(navBtn){ tab = navBtn.getAttribute("data-tab"); render(); window.scrollTo(0,0); return; }
+  if(e.target.closest("[data-add]")){ openSheet(null); return; }
+  var gs = e.target.closest("[data-goshelf]");
+  if(gs){ goShelf(gs.getAttribute("data-goshelf")); return; }
+  var fin = e.target.closest("[data-finish]");
+  if(fin){ finishBook(fin.getAttribute("data-finish")); return; }
+  var ed = e.target.closest("[data-edit]");
+  if(ed){
+    var book = books.filter(function(b){ return String(b.id) === ed.getAttribute("data-edit"); })[0];
+    if(book) openSheet(book);
+    return;
+  }
+  var fc = e.target.closest("[data-filter]");
+  if(fc){ filter = fc.getAttribute("data-filter"); render(); return; }
+});
+document.getElementById("head-add").addEventListener("click", function(){ openSheet(null); });
+document.getElementById("nav-add").addEventListener("click", function(){ openSheet(null); });
+
+/* ---------- formulário (cadastrar / editar / apagar) ---------- */
+var form = null;
+var editingId = null;
+var confirmingDelete = false;
+
+function openSheet(book){
+  editingId = book ? book.id : null;
+  confirmingDelete = false;
+  form = book ? {
+    title: book.title, author: book.author || "", genre: book.genre || "",
+    status: book.status,
+    progressMode: (book.percent != null && book.totalPages == null) ? "percent" : "pages",
+    currentPage: book.currentPage != null ? String(book.currentPage) : "",
+    totalPages: book.totalPages != null ? String(book.totalPages) : "",
+    percent: book.percent != null ? book.percent : progressPct(book),
+    rating: book.rating || 0, note: book.note || ""
+  } : { title:"", author:"", genre:"", status:"want", progressMode:"pages",
+        currentPage:"", totalPages:"", percent:0, rating:0, note:"" };
+  renderSheet("");
+  var titleInput = document.getElementById("f-title");
+  if(titleInput && !book) titleInput.focus();
+}
+function closeSheet(){ overlayEl.innerHTML = ""; form = null; editingId = null; }
+
+function renderSheet(error){
+  var isEdit = editingId != null;
+  var genreOptions = (form.genre && GENRES.indexOf(form.genre) < 0) ? [form.genre].concat(GENRES) : GENRES;
+  var statusBtns = ["want","reading","read"].map(function(s){
+    return '<button type="button" data-status="' + s + '" aria-pressed="' + (form.status === s) + '">' + STATUS_LABEL[s] + '</button>';
+  }).join("");
+  var modeBtns = [["pages","Em páginas"],["percent","Em porcentagem"]].map(function(m){
+    return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (form.progressMode === m[0]) + '">' + m[1] + '</button>';
+  }).join("");
+  var progressFields = form.progressMode === "pages"
+    ? '<div class="two">'
+      + '<div><label class="sub-label" for="f-current">Página atual</label>'
+      + '<input class="input" id="f-current" inputmode="numeric" placeholder="Ex.: 120" value="' + esc(form.currentPage) + '"></div>'
+      + '<div><label class="sub-label" for="f-total">Total de páginas</label>'
+      + '<input class="input" id="f-total" inputmode="numeric" placeholder="Ex.: 384" value="' + esc(form.totalPages) + '"></div>'
+      + '</div>'
+    : '<div><div class="percent-head"><label class="sub-label" for="f-percent">Quanto já leu</label>'
+      + '<span class="percent-val display" id="percent-val">' + form.percent + '%</span></div>'
+      + '<input type="range" id="f-percent" min="0" max="100" value="' + form.percent + '" aria-label="Porcentagem lida"></div>';
+  var rateBtns = [1,2,3,4,5].map(function(n){
+    return '<button type="button" data-rate="' + n + '" aria-label="' + n + (n === 1 ? ' estrela' : ' estrelas') + '" aria-pressed="' + (form.rating === n) + '">'
+      + I.star(28, n <= form.rating, n > form.rating) + '</button>';
+  }).join("");
+
+  var deleteArea = "";
+  if(isEdit){
+    var book = books.filter(function(b){ return String(b.id) === String(editingId); })[0];
+    if(confirmingDelete && book){
+      deleteArea = '<div class="confirm"><p>Apagar “' + esc(book.title) + '” da estante de vez?</p>'
+        + '<div class="btns"><button type="button" class="yes" id="delete-yes">Sim, apagar</button>'
+        + '<button type="button" class="no" id="delete-no">Voltar</button></div></div>';
+    } else {
+      deleteArea = '<button type="button" class="delete-btn" id="delete-start">' + I.trash(16) + 'Apagar este livro</button>';
+    }
+  }
+
+  overlayEl.innerHTML =
+    '<div class="sheet-wrap" role="dialog" aria-modal="true" aria-label="' + (isEdit ? 'Editar livro' : 'Cadastrar livro') + '">'
+    + '<button type="button" class="backdrop" id="sheet-backdrop" aria-label="Fechar"></button>'
+    + '<form class="sheet" id="book-form" novalidate>'
+    + '<div class="grab" aria-hidden="true"></div>'
+    + '<div class="sheet-head"><h2 class="display">' + (isEdit ? 'Editar livro' : 'Novo livro na estante') + '</h2>'
+    + '<button type="button" class="close-btn" id="sheet-close" aria-label="Fechar formulário">' + I.x(20) + '</button></div>'
+    + '<div class="fields">'
+    + '<div class="field"><label for="f-title">Título *</label>'
+    + '<input class="input" id="f-title" placeholder="Ex.: nome do romance que você está lendo" value="' + esc(form.title) + '"></div>'
+    + '<div class="two">'
+    + '<div class="field"><label for="f-author">Autora/autor</label>'
+    + '<input class="input" id="f-author" placeholder="Opcional" value="' + esc(form.author) + '"></div>'
+    + '<div class="field"><label for="f-genre">Gênero</label>'
+    + '<select class="input" id="f-genre"><option value="">Sem gênero</option>'
+    + genreOptions.map(function(g){
+        return '<option value="' + esc(g) + '"' + (form.genre === g ? ' selected' : '') + '>' + esc(g) + '</option>';
+      }).join("")
+    + '</select></div></div>'
+    + '<fieldset class="field"><legend>Status</legend>'
+    + '<div class="seg three" role="group" aria-label="Status de leitura">' + statusBtns + '</div></fieldset>'
+    + '<fieldset class="field"><legend>Progresso</legend>'
+    + '<div class="seg two-seg plum" role="group" aria-label="Jeito de registrar o progresso" style="margin-bottom:12px">' + modeBtns + '</div>'
+    + progressFields + '</fieldset>'
+    + '<fieldset class="field"><legend>Sua avaliação</legend>'
+    + '<div class="rate" role="group" aria-label="Avaliar com estrelas">' + rateBtns
+    + '<span class="rate-lab">' + (form.rating > 0 ? form.rating + ' de 5' : 'sem avaliação') + '</span></div></fieldset>'
+    + '<div class="field"><label for="f-note">Notinha</label>'
+    + '<textarea class="input" id="f-note" rows="3" placeholder="Uma frase sobre o livro, um surto, um quote…">' + esc(form.note) + '</textarea></div>'
+    + (error ? '<p class="error" role="alert">' + esc(error) + '</p>' : '')
+    + '<button type="submit" class="save-btn">' + (isEdit ? 'Salvar alterações' : 'Guardar na estante') + '</button>'
+    + deleteArea
+    + '</div></form></div>';
+
+  bindSheet();
+}
+
+function syncFormFromDom(){
+  var t = document.getElementById("f-title");
+  if(!t) return;
+  form.title = t.value;
+  form.author = document.getElementById("f-author").value;
+  form.genre = document.getElementById("f-genre").value;
+  form.note = document.getElementById("f-note").value;
+  var cur = document.getElementById("f-current");
+  if(cur){ form.currentPage = cur.value; form.totalPages = document.getElementById("f-total").value; }
+  var pct = document.getElementById("f-percent");
+  if(pct) form.percent = Number(pct.value);
+}
+
+function bindSheet(){
+  document.getElementById("sheet-backdrop").addEventListener("click", closeSheet);
+  document.getElementById("sheet-close").addEventListener("click", closeSheet);
+  overlayEl.querySelectorAll("[data-status]").forEach(function(b){
+    b.addEventListener("click", function(){ syncFormFromDom(); form.status = b.getAttribute("data-status"); renderSheet(""); });
+  });
+  overlayEl.querySelectorAll("[data-mode]").forEach(function(b){
+    b.addEventListener("click", function(){ syncFormFromDom(); form.progressMode = b.getAttribute("data-mode"); renderSheet(""); });
+  });
+  overlayEl.querySelectorAll("[data-rate]").forEach(function(b){
+    b.addEventListener("click", function(){
+      syncFormFromDom();
+      var n = Number(b.getAttribute("data-rate"));
+      form.rating = form.rating === n ? 0 : n;
+      renderSheet("");
+    });
+  });
+  var pct = document.getElementById("f-percent");
+  if(pct) pct.addEventListener("input", function(){
+    form.percent = Number(pct.value);
+    document.getElementById("percent-val").textContent = form.percent + "%";
+  });
+  var delStart = document.getElementById("delete-start");
+  if(delStart) delStart.addEventListener("click", function(){ syncFormFromDom(); confirmingDelete = true; renderSheet(""); });
+  var delNo = document.getElementById("delete-no");
+  if(delNo) delNo.addEventListener("click", function(){ syncFormFromDom(); confirmingDelete = false; renderSheet(""); });
+  var delYes = document.getElementById("delete-yes");
+  if(delYes) delYes.addEventListener("click", function(){
+    var book = books.filter(function(b){ return String(b.id) === String(editingId); })[0];
+    books = books.filter(function(b){ return String(b.id) !== String(editingId); });
+    saveBooks();
+    closeSheet();
+    render();
+    if(book) showNotice("“" + book.title + "” saiu da estante.");
+  });
+  document.getElementById("book-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    syncFormFromDom();
+    if(!form.title.trim()){ renderSheet("Dá um título pro livro pra eu guardar na estante."); return; }
+    var current = null, total = null;
+    if(form.progressMode === "pages"){
+      current = form.currentPage.trim() === "" ? null : Number(form.currentPage);
+      total = form.totalPages.trim() === "" ? null : Number(form.totalPages);
+      if((current != null && isNaN(current)) || (total != null && isNaN(total))){
+        renderSheet("As páginas precisam ser números."); return;
+      }
+      if(current != null && total != null && current > total){
+        renderSheet("A página atual não pode passar do total de páginas."); return;
+      }
+    }
+    var data = {
+      title: form.title.trim(),
+      author: form.author.trim() || null,
+      genre: form.genre || null,
+      status: form.status,
+      currentPage: form.progressMode === "pages" ? current : null,
+      totalPages: form.progressMode === "pages" ? total : null,
+      percent: form.progressMode === "percent" ? form.percent : null,
+      rating: form.rating > 0 ? form.rating : null,
+      note: form.note.trim() || null
+    };
+    var wasEdit = editingId != null;
+    if(wasEdit){
+      books = books.map(function(b){ return String(b.id) === String(editingId) ? Object.assign({}, b, data) : b; });
+    } else {
+      data.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      books.unshift(data);
+    }
+    saveBooks();
+    closeSheet();
+    render();
+    showNotice(wasEdit ? "“" + data.title + "” atualizado na estante." : "“" + data.title + "” entrou pra sua estante!");
+  });
+}
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && form) closeSheet();
+});
+
+/* ---------- início ---------- */
+/* Identidade acompanha o aparelho: dia = Capítulo & Café, noite = Lua & Capítulo */
+function applyThemeIdentity(){
+  var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  document.getElementById("head-name").textContent = dark ? "Lua & Capítulo" : "Capítulo & Café";
+  document.getElementById("head-moon").innerHTML = dark ? I.moon(20) : I.coffee(20);
+  document.getElementById("head-coffee").innerHTML = dark ? I.coffee(12) : I.moon(12);
+  document.title = (dark ? "Lua & Capítulo" : "Capítulo & Café") + " — app de leitura";
+}
+applyThemeIdentity();
+try{
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyThemeIdentity);
+}catch(e){}
+document.getElementById("head-add").innerHTML = I.plus(20);
+document.getElementById("nav-add").innerHTML = I.plus(28);
+var navIcons = { inicio: [I.home(20), "Início"], estante: [I.library(20), "Estante"], numeros: [I.chart(20), "Números"] };
+document.querySelectorAll(".nav-btn").forEach(function(b){
+  var cfg = navIcons[b.getAttribute("data-tab")];
+  b.innerHTML = cfg[0] + "<span>" + cfg[1] + "</span>";
+});
+render();
+</script>
+</body>
+</html>
