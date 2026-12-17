@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>Lua &amp; Capítulo — app de leitura</title>
-<meta name="description" content="App de leitura para acompanhar romances e romantasia: estante, progresso, estrelas e números. De dia Capítulo &amp; Café, à noite Lua &amp; Capítulo.">
+<meta name="description" content="App de leitura para acompanhar romances: estante, progresso, estrelas e números. De dia Capítulo &amp; Café, à noite Lua &amp; Capítulo.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7ecdc">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c0f22">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("lua-e-capitulo-tema-v1");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <style>
   /* Dia — Capítulo & Café: creme, marrom, rosa queimado, caramelo */
   :root{
@@ -31,7 +32,7 @@
   }
   /* Noite — Lua & Capítulo: preto ameixa, vinho, dourado, creme */
   @media (prefers-color-scheme: dark){
-    :root{
+    :root:not([data-theme="light"]){
       --bg:#1c0f22; --surface:#2a1633; --surface-2:#371d42;
       --text:#f5ead9; --dim:#b8a3c2; --border:#452a52;
       --accent:#b02e57; --on-accent:#fdf3e3; --gold:#c9a24b;
@@ -42,6 +43,18 @@
       --shadow:0 1px 3px rgba(0,0,0,.35);
     }
   }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#1c0f22; --surface:#2a1633; --surface-2:#371d42;
+    --text:#f5ead9; --dim:#b8a3c2; --border:#452a52;
+    --accent:#b02e57; --on-accent:#fdf3e3; --gold:#c9a24b;
+    --plum:#2a1633;
+    --star-dot:rgba(233,201,130,.55);
+    --header-bg:rgba(28,15,34,.88); --nav-bg:rgba(36,19,45,.94);
+    --track:rgba(255,255,255,.12);
+    --shadow:0 1px 3px rgba(0,0,0,.35);
+  }
+  :root[data-theme="light"]{color-scheme:light}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0; padding:0}
   body{
@@ -74,6 +87,44 @@
   .head-title .name{font-size:22px; font-weight:700; line-height:1}
   .head-title .sub{margin-top:3px; font-size:12px; color:var(--dim); display:flex; align-items:center; gap:4px}
   .add-btn{flex:none; width:40px; height:40px; border-radius:50%; background:var(--accent); color:var(--on-accent); display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,.18)}
+  .menu-btn{flex:none; width:40px; height:40px; border-radius:50%; background:var(--surface); border:1px solid var(--border); color:var(--text); display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow)}
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+  /* menu lateral */
+  .menu-wrap{position:fixed; inset:0; z-index:60}
+  .menu-backdrop{position:absolute; inset:0; width:100%; background:rgba(0,0,0,.55); animation:fade-in .2s ease-out}
+  .drawer{position:absolute; top:0; bottom:0; right:max(0px, calc((100vw - 480px) / 2)); width:min(320px, 88vw);
+    background:var(--surface); border-left:1px solid var(--border); box-shadow:-12px 0 34px rgba(0,0,0,.3);
+    padding:calc(16px + env(safe-area-inset-top,0px)) 18px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    overflow-y:auto; animation:drawer-in .25s ease-out; display:flex; flex-direction:column}
+  .drawer-head{display:flex; align-items:center; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--border)}
+  .drawer-head .head-title{flex:1; min-width:0}
+  .drawer nav{margin-top:14px; display:flex; flex-direction:column; gap:4px}
+  .menu-item{display:flex; align-items:center; gap:14px; width:100%; text-align:left; font-size:16px; font-weight:600;
+    padding:12px; border-radius:14px; color:var(--text); min-height:52px}
+  .menu-ic{flex:none; width:38px; height:38px; border-radius:50%; background:var(--surface-2); color:var(--accent);
+    display:flex; align-items:center; justify-content:center}
+  .menu-item .menu-count{margin-left:auto; font-size:13px; font-weight:600; color:var(--dim);
+    background:var(--surface-2); border:1px solid var(--border); padding:2px 10px; border-radius:999px}
+  .menu-item[aria-current="page"]{background:var(--surface-2); color:var(--accent)}
+  .menu-item[aria-current="page"] .menu-ic{background:var(--accent); color:var(--on-accent)}
+  .menu-item.add .menu-ic{background:var(--accent); color:var(--on-accent)}
+  .menu-divider{height:1px; background:var(--border); margin:12px 4px}
+  .theme-row{margin-top:16px; border:1px solid var(--border); border-radius:16px; background:var(--bg);
+    padding:12px 14px; display:flex; align-items:center; gap:12px}
+  .theme-text{flex:1; min-width:0}
+  .theme-text strong{display:block; font-size:15px}
+  .theme-text span{display:block; font-size:12px; color:var(--dim); margin-top:2px}
+  .switch{flex:none; width:52px; height:30px; border-radius:999px; background:var(--surface-2);
+    border:1px solid var(--border); position:relative; transition:background .2s ease}
+  .switch .knob{position:absolute; top:2px; left:2px; width:24px; height:24px; border-radius:50%;
+    background:var(--surface); border:1px solid var(--border); transition:transform .2s ease}
+  .switch[aria-checked="true"]{background:var(--accent); border-color:var(--accent)}
+  .switch[aria-checked="true"] .knob{transform:translateX(22px); background:var(--on-accent); border-color:transparent}
+  .drawer-info{margin-top:auto; padding-top:22px}
+  .drawer-info .info-box{border:1px solid var(--border); border-radius:var(--radius); background:var(--bg); padding:16px}
+  .drawer-info p{font-size:13px; line-height:1.6; color:var(--dim); margin:12px 0 0}
+  @keyframes drawer-in{from{transform:translateX(32px); opacity:0} to{transform:translateX(0); opacity:1}}
 
   main{flex:1; padding:0 20px 128px}
   h1.greet{font-size:38px; font-weight:700; line-height:1.1; margin:16px 0 0}
@@ -108,6 +159,7 @@
   .cover{position:relative; flex:none; width:64px; height:96px; border-radius:3px 7px 7px 3px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,.3)}
   .cover.lg{width:96px; height:144px}
   .cover::before{content:""; position:absolute; top:0; bottom:0; left:0; width:5px; background:rgba(0,0,0,.25); z-index:1}
+  .cover img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block}
   .cover-in{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:10px 8px; text-align:center}
   .cover-in svg{color:#e9c982; flex:none}
   .cover-title{font-weight:600; line-height:1.2; color:#f5ead9; font-size:11px; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
@@ -173,7 +225,7 @@
   .seal svg{color:var(--gold)}
   .foot-note{font-size:12px; line-height:1.6; color:var(--dim); max-width:330px; margin:14px auto 0}
 
-  nav{position:fixed; left:0; right:0; bottom:0; z-index:30; margin:0 auto; width:100%; max-width:480px;
+  .bottom-nav{position:fixed; left:0; right:0; bottom:0; z-index:30; margin:0 auto; width:100%; max-width:480px;
     background:var(--nav-bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
     border-top:1px solid var(--border);
     padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))}
@@ -199,7 +251,13 @@
   .sheet-head h2{font-size:30px; font-weight:700; line-height:1.15; margin:0}
   .close-btn{flex:none; width:38px; height:38px; border-radius:50%; background:var(--surface-2); color:var(--dim); display:flex; align-items:center; justify-content:center}
   .fields{margin-top:20px; display:flex; flex-direction:column; gap:20px}
-  .field label, .field legend{display:block; font-size:14px; font-weight:600; margin-bottom:7px; padding:0}
+  .field label, .field legend, .field-label{display:block; font-size:14px; font-weight:600; margin-bottom:7px; padding:0}
+  .cover-picker{display:flex; gap:16px; align-items:center; background:var(--bg); border:1px solid var(--border); border-radius:16px; padding:14px}
+  .cover-actions{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:8px}
+  .btn-outline{display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:600; color:var(--accent);
+    background:var(--surface); border:1px solid var(--accent); padding:10px 18px; border-radius:999px; min-height:42px}
+  .remove-cover{font-size:14px; font-weight:600; color:var(--accent); padding:6px 4px; min-height:36px; display:inline-flex; align-items:center; gap:6px}
+  .cover-hint{font-size:12px; line-height:1.5; color:var(--dim); margin:0}
   fieldset.field{border:none; margin:0; padding:0}
   .input{width:100%; font:inherit; font-size:14px; color:var(--text); background:var(--bg); border:1px solid var(--border);
     border-radius:12px; padding:11px 14px; outline:none; min-height:44px}
@@ -232,9 +290,35 @@
   .confirm .yes{background:var(--accent); color:var(--on-accent); font-size:14px; font-weight:700; padding:11px 20px; border-radius:999px; min-height:42px}
   .confirm .no{background:var(--surface); border:1px solid var(--border); font-size:14px; font-weight:600; padding:11px 20px; border-radius:999px; min-height:42px}
 
+  .back-btn{display:inline-flex; align-items:center; gap:6px; margin-top:14px; font-size:14px; font-weight:600;
+    color:var(--accent); padding:8px 4px; min-height:40px}
+  .panel p.body{font-size:14px; line-height:1.65; color:var(--dim); margin:10px 0 0}
+  .panel p.body strong{color:var(--text)}
+  .theme-options{display:flex; flex-direction:column; gap:10px; margin-top:16px}
+  .opt-row{display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px;
+    border:1px solid var(--border); border-radius:16px; background:var(--bg); min-height:64px; color:var(--text)}
+  .opt-row[aria-pressed="true"]{border-color:var(--accent); background:var(--surface-2)}
+  .opt-row[aria-pressed="true"] .menu-ic{background:var(--accent); color:var(--on-accent)}
+  .opt-text{flex:1; min-width:0}
+  .opt-text strong{display:block; font-size:15px}
+  .opt-text span{display:block; font-size:12px; color:var(--dim); margin-top:2px; line-height:1.45}
+  .opt-check{flex:none; color:var(--accent); display:inline-flex}
+  ul.info-list{margin:14px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:14px}
+  ul.info-list li{display:flex; gap:12px; font-size:14px; line-height:1.6; color:var(--dim)}
+  ul.info-list li strong{color:var(--text)}
+  ul.info-list .menu-ic{width:34px; height:34px}
+  .danger-btn{width:100%; margin-top:16px; border:1px solid var(--accent); color:var(--accent); background:transparent;
+    font-size:15px; font-weight:700; padding:14px; border-radius:999px; min-height:50px;
+    display:flex; align-items:center; justify-content:center; gap:8px}
+  .danger-btn:disabled{opacity:.45; cursor:default}
+  .about-hero{margin-top:24px}
+  .msg-ok{background:var(--surface-2); border:1px solid var(--gold); color:var(--text);
+    font-size:14px; font-weight:500; line-height:1.55; padding:12px 16px; border-radius:12px; margin:16px 0 0}
+  .panel .error{margin-top:16px}
+
   @keyframes sheet-up{from{transform:translateY(24px); opacity:0} to{transform:translateY(0); opacity:1}}
   @keyframes fade-in{from{opacity:0} to{opacity:1}}
-  @media (prefers-reduced-motion: reduce){ .sheet,.backdrop,.toast{animation:none} .bar > div{transition:none} }
+  @media (prefers-reduced-motion: reduce){ .sheet,.backdrop,.toast,.drawer,.menu-backdrop{animation:none} .bar > div,.switch,.switch .knob{transition:none} }
 </style>
 </head>
 <body>
@@ -246,13 +330,14 @@
         <div class="name display" id="head-name">Lua &amp; Capítulo</div>
         <div class="sub">seu app de leitura <span id="head-coffee" aria-hidden="true" style="display:inline-flex"></span></div>
       </div>
+      <button type="button" class="menu-btn" id="head-menu" aria-label="Abrir menu" aria-haspopup="dialog" aria-expanded="false"></button>
       <button type="button" class="add-btn" id="head-add" aria-label="Adicionar livro"></button>
     </div>
   </header>
 
   <main id="main"></main>
 
-  <nav aria-label="Navegação do app">
+  <nav class="bottom-nav" aria-label="Navegação do app">
     <div class="nav-grid">
       <button type="button" class="nav-btn" data-tab="inicio"></button>
       <button type="button" class="nav-btn" data-tab="estante"></button>
@@ -264,6 +349,46 @@
   </nav>
 
   <div id="overlay"></div>
+
+  <div id="menu-overlay" hidden>
+    <div class="menu-wrap" role="dialog" aria-modal="true" aria-label="Menu do app">
+      <button type="button" class="menu-backdrop" id="menu-backdrop" aria-label="Fechar menu"></button>
+      <aside class="drawer">
+        <div class="drawer-head">
+          <span class="moon-badge" aria-hidden="true" id="menu-badge"></span>
+          <div class="head-title">
+            <div class="name display" id="menu-name">Lua &amp; Capítulo</div>
+            <div class="sub">Seu app de leitura ☕</div>
+          </div>
+          <button type="button" class="close-btn" id="menu-close" aria-label="Fechar menu"></button>
+        </div>
+        <nav aria-label="Menu">
+          <button type="button" class="menu-item" data-menu-tab="inicio"><span class="menu-ic" data-ic="home"></span>Início</button>
+          <button type="button" class="menu-item" data-menu-tab="estante"><span class="menu-ic" data-ic="library"></span>Estante<span class="menu-count" id="menu-shelf-count">0</span></button>
+          <button type="button" class="menu-item" data-menu-tab="numeros"><span class="menu-ic" data-ic="chart"></span>Números</button>
+          <button type="button" class="menu-item add" id="menu-add"><span class="menu-ic" data-ic="plus"></span>Cadastrar livro</button>
+          <div class="menu-divider" aria-hidden="true"></div>
+          <button type="button" class="menu-item" data-menu-tab="config"><span class="menu-ic" data-ic="sliders"></span>Configurações</button>
+          <button type="button" class="menu-item" data-menu-tab="privacidade"><span class="menu-ic" data-ic="shield"></span>Privacidade</button>
+          <button type="button" class="menu-item" data-menu-tab="sobre"><span class="menu-ic" data-ic="info"></span>Sobre o app</button>
+        </nav>
+        <div class="theme-row">
+          <span class="menu-ic" id="theme-toggle-icon" aria-hidden="true"></span>
+          <div class="theme-text">
+            <strong>Modo escuro</strong>
+            <span id="theme-toggle-hint">pra ler melhor à noite</span>
+          </div>
+          <button type="button" class="switch" id="theme-toggle" role="switch" aria-checked="false" aria-label="Modo escuro"><span class="knob"></span></button>
+        </div>
+        <div class="drawer-info">
+          <div class="info-box">
+            <span class="seal">✨ Projeto de estudos</span>
+            <p>Sua estante fica salva neste aparelho e é acessível somente por você. Para utilizar o aplicativo como um app, abra o menu do navegador e selecione “Adicionar à tela inicial”.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -290,13 +415,23 @@ var I = {
   },
   trash: function(s){ return icon('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', s); },
   x: function(s){ return icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', s); },
+  menu: function(s){ return icon('<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>', s); },
+  image: function(s){ return icon('<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>', s); },
+  sun: function(s){ return icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>', s); },
+  sliders: function(s){ return icon('<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>', s); },
+  shield: function(s){ return icon('<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>', s); },
+  info: function(s){ return icon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', s); },
+  smartphone: function(s){ return icon('<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>', s); },
+  arrowLeft: function(s){ return icon('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', s); },
+  download: function(s){ return icon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>', s); },
+  upload: function(s){ return icon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>', s); },
   sparkles: function(s){ return icon('<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>', s); }
 };
 
 /* ---------- dados: estante salva no navegador de quem visita ---------- */
 var STORAGE_KEY = "lua-e-capitulo-estante-v1";
 var STATUS_LABEL = { want:"Quero ler", reading:"Lendo", read:"Lido" };
-var GENRES = ["Romantasia","Romance","Fantasia","Romance contemporâneo","Dark romance","Young adult","Suspense","Ficção científica","Clássico","Outro"];
+var GENRES = ["Romance","Fantasia","Romance contemporâneo","Dark romance","Young adult","Suspense","Ficção científica","Clássico","Outro"];
 var COVER_GRADIENTS = [
   "linear-gradient(150deg,#4a1230 0%,#8e2447 55%,#c25e7a 100%)",
   "linear-gradient(150deg,#24102e 0%,#4a2160 55%,#7a4a8e 100%)",
@@ -312,15 +447,51 @@ function loadBooks(){
     if(!raw) return [];
     var parsed = JSON.parse(raw);
     if(!Array.isArray(parsed)) return [];
-    return parsed.filter(function(b){ return b && typeof b.title === "string" && b.title.trim(); });
+    return parsed.filter(function(b){ return b && typeof b.title === "string" && b.title.trim(); })
+      .map(function(b){
+        if(b.genre === "Romantasia") b.genre = "Romance";
+        if(!(typeof b.cover === "string" && b.cover.indexOf("data:image/") === 0)) b.cover = null;
+        return b;
+      });
   }catch(e){ return []; }
 }
 function saveBooks(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(books)); }catch(e){}
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(books)); return true; }
+  catch(e){ return false; }
+}
+
+/* tema: claro, escuro ou seguir o aparelho (salvo neste aparelho) */
+var THEME_KEY = "lua-e-capitulo-tema-v1";
+var themePref = (function(){
+  try{
+    var t = localStorage.getItem(THEME_KEY);
+    return (t === "light" || t === "dark") ? t : "system";
+  }catch(e){ return "system"; }
+})();
+function effectiveDark(){
+  if(themePref === "dark") return true;
+  if(themePref === "light") return false;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function applyTheme(){
+  if(themePref === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", themePref);
+  applyThemeIdentity();
+  updateThemeToggle();
+}
+function setTheme(pref){
+  themePref = pref;
+  try{ localStorage.setItem(THEME_KEY, pref); }catch(e){}
+  applyTheme();
 }
 
 var books = loadBooks();
 var tab = "inicio";
+var lastMainTab = "inicio";
+var returnTab = "inicio";
+var confirmingWipe = false;
+var pendingImport = null;
+var backupMsg = null;
 var filter = "all";
 var search = "";
 var noticeTimer = null;
@@ -357,6 +528,11 @@ function greeting(){
 function byStatus(s){ return books.filter(function(b){ return b.status === s; }); }
 
 function coverHtml(book, lg){
+  if(book.cover){
+    return '<div class="cover'+(lg?" lg":"")+'" aria-hidden="true">'
+      + '<img src="' + esc(book.cover) + '" alt="">'
+      + '</div>';
+  }
   return '<div class="cover'+(lg?" lg":"")+'" aria-hidden="true" style="background:'+coverGradient(book.title)+'">'
     + '<div class="cover-in">' + I.moon(lg?16:14)
     + '<div class="cover-title display">' + esc(book.title) + '</div>'
@@ -396,9 +572,9 @@ function rowHtml(book){
 }
 function footerHtml(){
   return '<footer>'
-    + '<span class="seal">' + I.sparkles(14) + 'projeto de estudos</span>'
-    + '<p class="foot-note">Sua estante fica salva neste aparelho, só pra você. '
-    + 'Pra usar como app, abre o menu do navegador e toca em “Adicionar à tela inicial”.</p>'
+    + '<span class="seal">✨ Projeto de estudos</span>'
+    + '<p class="foot-note">Sua estante fica salva neste aparelho e é acessível somente por você. '
+    + 'Para utilizar o aplicativo como um app, abra o menu do navegador e selecione “Adicionar à tela inicial”.</p>'
     + '</footer>';
 }
 
@@ -413,7 +589,7 @@ function homeHtml(){
     html += '<section class="empty card">'
       + '<span class="moon-badge" aria-hidden="true">' + I.moon(32) + '</span>'
       + '<h2 class="display">Sua estante está esperando o primeiro capítulo</h2>'
-      + '<p>Cadastra um romance ou uma romantasia que você está lendo (ou querendo ler) e acompanha páginas, estrelas e notinhas por aqui.</p>'
+      + '<p>Cadastre um livro de romance ou um que você está lendo (ou querendo ler) e acompanhe páginas, estrelas e notinhas por aqui.</p>'
       + '<button type="button" class="btn-primary" data-add>' + I.plus(16) + 'Cadastrar meu primeiro livro</button>'
       + '</section>';
   } else if(hero){
@@ -575,17 +751,263 @@ function statsHtml(){
   return html + footerHtml();
 }
 
+/* ---------- telas do menu: configurações, privacidade, sobre ---------- */
+function backBtnHtml(){
+  return '<button type="button" class="back-btn" data-back>' + I.arrowLeft(16) + 'Voltar</button>';
+}
+function settingsHtml(){
+  var dark = effectiveDark();
+  var opts = [
+    ["light", I.sun(20), "Claro", "Capítulo & Café, clarinho pra ler de dia"],
+    ["dark", I.moon(20), "Escuro", "Lua & Capítulo, pra ler melhor à noite"],
+    ["system", I.smartphone(20), "Seguir o aparelho", "Troca sozinho com o modo claro/escuro do celular"]
+  ];
+  var html = backBtnHtml()
+    + '<h1 class="page display" style="margin-top:0">Configurações</h1>'
+    + '<p class="page-sub">Do jeitinho que você gosta de ler.</p>'
+    + '<section class="panel card" aria-label="Tema">'
+    + '<h2 class="display">Tema</h2>'
+    + '<p class="body">De dia o app é <strong>Capítulo &amp; Café</strong>; à noite, <strong>Lua &amp; Capítulo</strong>. '
+    + 'Você pode deixar ele seguir o aparelho ou escolher um tema fixo, mesmo durante o dia.</p>'
+    + '<div class="theme-options" role="group" aria-label="Escolher tema">'
+    + opts.map(function(o){
+        var active = themePref === o[0];
+        return '<button type="button" class="opt-row" data-theme-opt="' + o[0] + '" aria-pressed="' + active + '">'
+          + '<span class="menu-ic">' + o[1] + '</span>'
+          + '<span class="opt-text"><strong>' + o[2] + '</strong><span>' + o[3] + '</span></span>'
+          + (active ? '<span class="opt-check">' + I.check(20) + '</span>' : '')
+          + '</button>';
+      }).join("")
+    + '</div>'
+    + '<p class="body">Agora o app está no modo <strong>' + (dark ? 'escuro (Lua &amp; Capítulo)' : 'claro (Capítulo &amp; Café)') + '</strong>'
+    + (themePref === "system" ? ', seguindo o aparelho.' : ', do jeito que você escolheu.') + '</p>'
+    + '</section>'
+    + '<section class="panel card" aria-label="Dados e privacidade">'
+    + '<h2 class="display">Dados e privacidade</h2>'
+    + '<p class="body">Sua estante fica salva só neste aparelho. Em Privacidade você lê como isso funciona '
+    + 'e pode apagar todos os livros salvos, se quiser.</p>'
+    + '<div class="theme-options">'
+    + '<button type="button" class="opt-row" data-goto="privacidade">'
+    + '<span class="menu-ic">' + I.shield(20) + '</span>'
+    + '<span class="opt-text"><strong>Privacidade</strong><span>Como sua estante é guardada e como apagar tudo</span></span>'
+    + '</button></div>'
+    + '</section>'
+    + '<section class="panel card" aria-label="Backup da estante">'
+    + '<h2 class="display">Backup da estante</h2>'
+    + '<p class="body">Guarda um arquivo com sua estante pra não perder seus livros '
+    + 'ao trocar de aparelho ou limpar o navegador. Depois é só importar o arquivo aqui.</p>'
+    + '<div class="theme-options">'
+    + '<button type="button" class="opt-row" data-export>'
+    + '<span class="menu-ic">' + I.download(20) + '</span>'
+    + '<span class="opt-text"><strong>Exportar backup</strong><span>Baixa o arquivo minha-estante-backup.json'
+    + (books.length ? ' com ' + books.length + (books.length === 1 ? ' livro' : ' livros') : '') + '</span></span>'
+    + '</button>'
+    + '<button type="button" class="opt-row" data-import-pick>'
+    + '<span class="menu-ic">' + I.upload(20) + '</span>'
+    + '<span class="opt-text"><strong>Importar backup</strong><span>Escolhe um arquivo de backup e restaura a estante</span></span>'
+    + '</button>'
+    + '</div>'
+    + '<input type="file" id="import-file" accept="application/json,.json" hidden aria-label="Escolher arquivo de backup">'
+    + (pendingImport
+        ? '<div class="confirm" style="margin-top:16px"><p>Importar ' + pendingImport.length
+          + (pendingImport.length === 1 ? ' livro' : ' livros') + ' do backup? '
+          + 'Isso substitui sua estante atual'
+          + (books.length ? ' (' + books.length + (books.length === 1 ? ' livro' : ' livros') + ')' : '')
+          + '.</p><div class="btns"><button type="button" class="yes" data-import-confirm>Sim, importar</button>'
+          + '<button type="button" class="no" data-import-cancel>Cancelar</button></div></div>'
+        : '')
+    + (backupMsg
+        ? '<p class="' + (backupMsg.ok ? 'msg-ok' : 'error') + '" role="' + (backupMsg.ok ? 'status' : 'alert') + '">'
+          + esc(backupMsg.text) + '</p>'
+        : '')
+    + '</section>';
+  return html + footerHtml();
+}
+function privacyHtml(){
+  var html = backBtnHtml()
+    + '<h1 class="page display" style="margin-top:0">Privacidade</h1>'
+    + '<p class="page-sub">Sem conta e sem servidor: sua estante é só sua.</p>'
+    + '<section class="panel card" aria-label="Como seus dados ficam guardados">'
+    + '<h2 class="display">Onde sua estante mora</h2>'
+    + '<ul class="info-list">'
+    + '<li><span class="menu-ic">' + I.smartphone(18) + '</span><span>'
+    + '<strong>Só neste aparelho.</strong> Livros, progresso, estrelas, notinhas e fotos de capa ficam salvos '
+    + 'no armazenamento do navegador deste celular ou computador.</span></li>'
+    + '<li><span class="menu-ic">' + I.shield(18) + '</span><span>'
+    + '<strong>Nada é enviado pra servidor nenhum.</strong> O app não tem conta nem cadastro: '
+    + 'ninguém além de você vê a sua estante.</span></li>'
+    + '<li><span class="menu-ic">' + I.info(18) + '</span><span>'
+    + '<strong>Um aviso honesto:</strong> se você limpar os dados do navegador ou trocar de aparelho, '
+    + 'a estante não vai junto sozinha. Pra não perder nada, exporta um backup em Configurações e guarda o arquivo.</span></li>'
+    + '</ul></section>'
+    + '<section class="panel card" aria-label="Apagar todos os livros">'
+    + '<h2 class="display">Apagar minha estante</h2>'
+    + '<p class="body">' + (books.length === 0
+        ? 'Sua estante já está vazia, não tem livro salvo pra apagar.'
+        : 'Apaga de vez os <strong>' + books.length + (books.length === 1 ? ' livro' : ' livros')
+          + '</strong> salvos neste aparelho, com progresso, estrelas, notinhas e fotos de capa. Não tem como desfazer.')
+    + '</p>';
+  if(books.length > 0){
+    if(confirmingWipe){
+      html += '<div class="confirm" style="margin-top:16px"><p>Tem certeza? Todos os livros da estante vão ser apagados deste aparelho.</p>'
+        + '<div class="btns"><button type="button" class="yes" data-wipe="yes">Sim, apagar tudo</button>'
+        + '<button type="button" class="no" data-wipe="no">Voltar</button></div></div>';
+    } else {
+      html += '<button type="button" class="danger-btn" data-wipe="start">' + I.trash(16) + 'Apagar todos os livros</button>';
+    }
+  }
+  html += '</section>';
+  return html + footerHtml();
+}
+function aboutHtml(){
+  var html = backBtnHtml()
+    + '<h1 class="page display" style="margin-top:0">Sobre o app</h1>'
+    + '<p class="page-sub">Um cantinho pra acompanhar suas leituras.</p>'
+    + '<section class="empty card about-hero">'
+    + '<span class="moon-badge" aria-hidden="true">' + I.moon(32) + '</span>'
+    + '<h2 class="display">Lua &amp; Capítulo</h2>'
+    + '<p class="greet-sub display">Seu app de leitura ☕</p>'
+    + '<p>De dia, Capítulo &amp; Café; à noite, Lua &amp; Capítulo. '
+    + 'Cadastre os romances que você está lendo ou deseja ler e acompanhe seu progresso, suas avaliações e suas anotações por aqui.</p>'
+    + '</section>'
+    + '<section class="panel card" aria-label="Quem fez">'
+    + '<h2 class="display">Quem fez</h2>'
+    + '<p class="body">Este aplicativo é um projeto de estudos desenvolvido pela Alexsandra, '
+    + 'com o objetivo de praticar design e programação por meio de um tema que ela ama: livros de romance.</p>'
+    + '<p class="body">Para usar o aplicativo como se fosse um app de verdade, abra o menu do navegador e toque em '
+    + '“Adicionar à tela inicial”. Assim, ele ganhará um ícone no seu celular, como os outros aplicativos.</p>'
+    + '</section>';
+  return html + footerHtml();
+}
+
+/* ---------- backup: exportar e importar a estante ---------- */
+function exportBackup(){
+  var payload = {
+    app: "lua-e-capitulo",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    books: books
+  };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "minha-estante-backup.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  backupMsg = { ok: true, text: "Backup baixado: minha-estante-backup.json. Guarda esse arquivo num lugar seguro." };
+  render();
+}
+function sanitizeImportedBook(b, seenIds){
+  if(!b || typeof b.title !== "string" || !b.title.trim()) return null;
+  function str(v){ return typeof v === "string" && v.trim() ? v.trim() : null; }
+  function num(v){
+    if(v == null || v === "") return null;
+    var n = Number(v);
+    return isFinite(n) && n >= 0 ? Math.round(n) : null;
+  }
+  var id = (typeof b.id === "string" && b.id) || (typeof b.id === "number" ? String(b.id) : null);
+  if(!id || seenIds[id]) id = Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+  seenIds[id] = true;
+  var genre = str(b.genre);
+  if(genre === "Romantasia") genre = "Romance";
+  var percent = num(b.percent);
+  var rating = num(b.rating);
+  return {
+    id: id,
+    title: b.title.trim(),
+    author: str(b.author),
+    genre: genre,
+    status: (b.status === "reading" || b.status === "read") ? b.status : "want",
+    currentPage: num(b.currentPage),
+    totalPages: num(b.totalPages),
+    percent: percent == null ? null : Math.min(100, percent),
+    rating: rating ? Math.min(5, rating) : null,
+    note: str(b.note),
+    cover: (typeof b.cover === "string" && b.cover.indexOf("data:image/") === 0) ? b.cover : null
+  };
+}
+function handleImportFile(file){
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var parsed;
+    try{ parsed = JSON.parse(String(reader.result)); }
+    catch(e){
+      pendingImport = null;
+      backupMsg = { ok: false, text: "Esse arquivo não é um backup válido. Escolhe o arquivo minha-estante-backup.json que você exportou daqui." };
+      render();
+      return;
+    }
+    var list = Array.isArray(parsed) ? parsed
+      : (parsed && Array.isArray(parsed.books)) ? parsed.books : null;
+    if(!list){
+      pendingImport = null;
+      backupMsg = { ok: false, text: "Esse arquivo não parece um backup da estante. Escolhe o arquivo exportado daqui do app." };
+      render();
+      return;
+    }
+    var seenIds = {};
+    var clean = list.map(function(b){ return sanitizeImportedBook(b, seenIds); })
+      .filter(function(b){ return b; });
+    if(list.length > 0 && clean.length === 0){
+      pendingImport = null;
+      backupMsg = { ok: false, text: "Não achei nenhum livro válido nesse arquivo. Confere se é o backup certo e tenta de novo." };
+      render();
+      return;
+    }
+    pendingImport = clean;
+    backupMsg = null;
+    render();
+  };
+  reader.onerror = function(){
+    pendingImport = null;
+    backupMsg = { ok: false, text: "Não consegui ler esse arquivo. Tenta escolher o backup de novo." };
+    render();
+  };
+  reader.readAsText(file);
+}
+function confirmImport(){
+  if(!pendingImport) return;
+  var previousBooks = books;
+  var count = pendingImport.length;
+  books = pendingImport;
+  pendingImport = null;
+  if(!saveBooks()){
+    books = previousBooks;
+    backupMsg = { ok: false, text: "O backup não coube neste aparelho (talvez pelas fotos de capa). Sua estante atual continua como estava." };
+    render();
+    return;
+  }
+  search = "";
+  filter = "all";
+  backupMsg = { ok: true, text: "Prontinho! " + count + (count === 1 ? " livro restaurado" : " livros restaurados") + " na sua estante." };
+  render();
+  showNotice("Backup importado: " + count + (count === 1 ? " livro" : " livros") + " na estante.");
+}
+
 /* ---------- render + navegação ---------- */
 var mainEl = document.getElementById("main");
 var overlayEl = document.getElementById("overlay");
 
 function render(){
-  mainEl.innerHTML = tab === "inicio" ? homeHtml() : tab === "estante" ? shelfHtml() : statsHtml();
+  if(tab === "inicio" || tab === "estante" || tab === "numeros") lastMainTab = tab;
+  mainEl.innerHTML = tab === "inicio" ? homeHtml()
+    : tab === "estante" ? shelfHtml()
+    : tab === "numeros" ? statsHtml()
+    : tab === "config" ? settingsHtml()
+    : tab === "privacidade" ? privacyHtml()
+    : aboutHtml();
   var btns = document.querySelectorAll(".nav-btn");
   btns.forEach(function(b){
     if(b.getAttribute("data-tab") === tab) b.setAttribute("aria-current","page");
     else b.removeAttribute("aria-current");
   });
+  updateMenuActive();
+  var importInput = document.getElementById("import-file");
+  if(importInput) importInput.addEventListener("change", function(){ handleImportFile(importInput.files[0]); });
   var si = document.getElementById("search-input");
   if(si){
     si.addEventListener("input", function(){
@@ -598,6 +1020,68 @@ function render(){
   }
 }
 function goShelf(f){ filter = f; tab = "estante"; render(); window.scrollTo(0,0); }
+
+/* ---------- menu lateral ---------- */
+var menuOverlay = document.getElementById("menu-overlay");
+var menuBtn = document.getElementById("head-menu");
+function updateMenuActive(){
+  if(!menuOverlay) return;
+  menuOverlay.querySelectorAll("[data-menu-tab]").forEach(function(b){
+    if(b.getAttribute("data-menu-tab") === tab) b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
+  var count = document.getElementById("menu-shelf-count");
+  if(count) count.textContent = books.length;
+}
+function updateThemeToggle(){
+  var btn = document.getElementById("theme-toggle");
+  if(!btn) return;
+  var dark = effectiveDark();
+  btn.setAttribute("aria-checked", dark ? "true" : "false");
+  document.getElementById("theme-toggle-icon").innerHTML = dark ? I.moon(20) : I.sun(20);
+  document.getElementById("theme-toggle-hint").textContent = themePref === "system"
+    ? (dark ? "seguindo o aparelho · escuro agora" : "seguindo o aparelho · claro agora")
+    : (dark ? "ativado por você" : "desativado por você");
+}
+function openMenu(){
+  updateMenuActive();
+  updateThemeToggle();
+  menuOverlay.hidden = false;
+  menuBtn.setAttribute("aria-expanded","true");
+  document.body.style.overflow = "hidden";
+  document.getElementById("menu-close").focus();
+}
+function closeMenu(returnFocus){
+  if(menuOverlay.hidden) return;
+  menuOverlay.hidden = true;
+  menuBtn.setAttribute("aria-expanded","false");
+  document.body.style.overflow = "";
+  if(returnFocus !== false) menuBtn.focus();
+}
+menuBtn.addEventListener("click", openMenu);
+document.getElementById("menu-backdrop").addEventListener("click", function(){ closeMenu(); });
+document.getElementById("menu-close").addEventListener("click", function(){ closeMenu(); });
+menuOverlay.querySelectorAll("[data-menu-tab]").forEach(function(b){
+  b.addEventListener("click", function(){
+    var target = b.getAttribute("data-menu-tab");
+    if(target !== "inicio" && target !== "estante" && target !== "numeros") returnTab = lastMainTab;
+    tab = target;
+    confirmingWipe = false;
+    pendingImport = null;
+    backupMsg = null;
+    closeMenu(false);
+    render();
+    window.scrollTo(0,0);
+  });
+});
+document.getElementById("menu-add").addEventListener("click", function(){
+  closeMenu(false);
+  openSheet(null);
+});
+document.getElementById("theme-toggle").addEventListener("click", function(){
+  setTheme(effectiveDark() ? "light" : "dark");
+  if(tab === "config" || tab === "sobre") render();
+});
 
 function showNotice(msg){
   var old = document.querySelector(".toast");
@@ -623,6 +1107,55 @@ function finishBook(id){
 }
 
 document.addEventListener("click", function(e){
+  if(e.target.closest("[data-back]")){
+    tab = returnTab;
+    confirmingWipe = false;
+    pendingImport = null;
+    backupMsg = null;
+    render();
+    window.scrollTo(0,0);
+    return;
+  }
+  if(e.target.closest("[data-export]")){ exportBackup(); return; }
+  if(e.target.closest("[data-import-pick]")){
+    var importInput = document.getElementById("import-file");
+    if(importInput) importInput.click();
+    return;
+  }
+  if(e.target.closest("[data-import-confirm]")){ confirmImport(); return; }
+  if(e.target.closest("[data-import-cancel]")){
+    pendingImport = null;
+    backupMsg = null;
+    render();
+    return;
+  }
+  var themeOpt = e.target.closest("[data-theme-opt]");
+  if(themeOpt){ setTheme(themeOpt.getAttribute("data-theme-opt")); render(); return; }
+  var goto = e.target.closest("[data-goto]");
+  if(goto){
+    returnTab = tab;
+    tab = goto.getAttribute("data-goto");
+    confirmingWipe = false;
+    render();
+    window.scrollTo(0,0);
+    return;
+  }
+  var wipe = e.target.closest("[data-wipe]");
+  if(wipe){
+    var action = wipe.getAttribute("data-wipe");
+    if(action === "start"){ confirmingWipe = true; render(); }
+    else if(action === "no"){ confirmingWipe = false; render(); }
+    else if(action === "yes"){
+      books = [];
+      saveBooks();
+      confirmingWipe = false;
+      search = "";
+      filter = "all";
+      render();
+      showNotice("Estante apagada deste aparelho. Quando quiser, cadastra um livro novo.");
+    }
+    return;
+  }
   var navBtn = e.target.closest(".nav-btn");
   if(navBtn){ tab = navBtn.getAttribute("data-tab"); render(); window.scrollTo(0,0); return; }
   if(e.target.closest("[data-add]")){ openSheet(null); return; }
@@ -657,9 +1190,9 @@ function openSheet(book){
     currentPage: book.currentPage != null ? String(book.currentPage) : "",
     totalPages: book.totalPages != null ? String(book.totalPages) : "",
     percent: book.percent != null ? book.percent : progressPct(book),
-    rating: book.rating || 0, note: book.note || ""
+    rating: book.rating || 0, note: book.note || "", cover: book.cover || null
   } : { title:"", author:"", genre:"", status:"want", progressMode:"pages",
-        currentPage:"", totalPages:"", percent:0, rating:0, note:"" };
+        currentPage:"", totalPages:"", percent:0, rating:0, note:"", cover:null };
   renderSheet("");
   var titleInput = document.getElementById("f-title");
   if(titleInput && !book) titleInput.focus();
@@ -690,6 +1223,17 @@ function renderSheet(error){
       + I.star(28, n <= form.rating, n > form.rating) + '</button>';
   }).join("");
 
+  var coverField = '<div class="field"><span class="field-label" id="cover-label">Foto da capa <span class="sub-label">(opcional)</span></span>'
+    + '<div class="cover-picker" role="group" aria-labelledby="cover-label">'
+    + coverHtml({ title: form.title || "Seu livro", author: form.author, cover: form.cover })
+    + '<div class="cover-actions">'
+    + '<button type="button" class="btn-outline" id="cover-pick">' + I.image(16)
+    + (form.cover ? 'Trocar foto' : 'Adicionar foto da capa') + '</button>'
+    + (form.cover ? '<button type="button" class="remove-cover" id="cover-remove">' + I.trash(14) + 'Remover foto</button>' : '')
+    + '<p class="cover-hint">Escolhe uma imagem do aparelho. Sem foto, a capa continua sendo a desenhada pelo app.</p>'
+    + '<input type="file" id="f-cover" accept="image/*" hidden aria-label="Escolher foto da capa">'
+    + '</div></div></div>';
+
   var deleteArea = "";
   if(isEdit){
     var book = books.filter(function(b){ return String(b.id) === String(editingId); })[0];
@@ -712,6 +1256,7 @@ function renderSheet(error){
     + '<div class="fields">'
     + '<div class="field"><label for="f-title">Título *</label>'
     + '<input class="input" id="f-title" placeholder="Ex.: nome do romance que você está lendo" value="' + esc(form.title) + '"></div>'
+    + coverField
     + '<div class="two">'
     + '<div class="field"><label for="f-author">Autora/autor</label>'
     + '<input class="input" id="f-author" placeholder="Opcional" value="' + esc(form.author) + '"></div>'
@@ -752,6 +1297,50 @@ function syncFormFromDom(){
   if(pct) form.percent = Number(pct.value);
 }
 
+function handleCoverFile(file){
+  if(!file) return;
+  syncFormFromDom();
+  if(file.type && file.type.indexOf("image/") !== 0){
+    renderSheet("Isso não parece uma imagem. Escolhe uma foto da capa (JPG ou PNG).");
+    return;
+  }
+  var reader = new FileReader();
+  var img = new Image();
+  img.onload = function(){
+    try{
+      var sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+      if(sw / sh > 2 / 3){ var nw = sh * 2 / 3; sx = (sw - nw) / 2; sw = nw; }
+      else { var nh = sw * 3 / 2; sy = (sh - nh) / 2; sh = nh; }
+      var canvas = document.createElement("canvas");
+      canvas.width = 320; canvas.height = 480;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#2a1633";
+      ctx.fillRect(0, 0, 320, 480);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 320, 480);
+      var data = canvas.toDataURL("image/jpeg", 0.82);
+      if(data.length > 360000) data = canvas.toDataURL("image/jpeg", 0.62);
+      if(data.length > 360000){
+        var small = document.createElement("canvas");
+        small.width = 240; small.height = 360;
+        small.getContext("2d").drawImage(canvas, 0, 0, 240, 360);
+        data = small.toDataURL("image/jpeg", 0.7);
+      }
+      form.cover = data;
+      renderSheet("");
+    }catch(e){
+      renderSheet("Não consegui usar essa foto. Tenta outra imagem (JPG ou PNG).");
+    }
+  };
+  img.onerror = function(){
+    renderSheet("Não consegui ler essa foto. Tenta outra imagem (JPG ou PNG).");
+  };
+  reader.onload = function(){ img.src = String(reader.result); };
+  reader.onerror = function(){
+    renderSheet("Não consegui ler essa foto. Tenta outra imagem (JPG ou PNG).");
+  };
+  reader.readAsDataURL(file);
+}
+
 function bindSheet(){
   document.getElementById("sheet-backdrop").addEventListener("click", closeSheet);
   document.getElementById("sheet-close").addEventListener("click", closeSheet);
@@ -773,6 +1362,18 @@ function bindSheet(){
   if(pct) pct.addEventListener("input", function(){
     form.percent = Number(pct.value);
     document.getElementById("percent-val").textContent = form.percent + "%";
+  });
+  var coverPick = document.getElementById("cover-pick");
+  var coverInput = document.getElementById("f-cover");
+  if(coverPick && coverInput){
+    coverPick.addEventListener("click", function(){ coverInput.click(); });
+    coverInput.addEventListener("change", function(){ handleCoverFile(coverInput.files[0]); });
+  }
+  var coverRemove = document.getElementById("cover-remove");
+  if(coverRemove) coverRemove.addEventListener("click", function(){
+    syncFormFromDom();
+    form.cover = null;
+    renderSheet("");
   });
   var delStart = document.getElementById("delete-start");
   if(delStart) delStart.addEventListener("click", function(){ syncFormFromDom(); confirmingDelete = true; renderSheet(""); });
@@ -811,39 +1412,54 @@ function bindSheet(){
       totalPages: form.progressMode === "pages" ? total : null,
       percent: form.progressMode === "percent" ? form.percent : null,
       rating: form.rating > 0 ? form.rating : null,
-      note: form.note.trim() || null
+      note: form.note.trim() || null,
+      cover: form.cover || null
     };
     var wasEdit = editingId != null;
+    var previousBooks = books;
     if(wasEdit){
       books = books.map(function(b){ return String(b.id) === String(editingId) ? Object.assign({}, b, data) : b; });
     } else {
       data.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-      books.unshift(data);
+      books = [data].concat(books);
     }
-    saveBooks();
+    if(!saveBooks()){
+      books = previousBooks;
+      renderSheet("Não coube salvar neste aparelho. Se você adicionou uma foto de capa, tenta uma menor ou remove a foto.");
+      return;
+    }
     closeSheet();
     render();
     showNotice(wasEdit ? "“" + data.title + "” atualizado na estante." : "“" + data.title + "” entrou pra sua estante!");
   });
 }
 document.addEventListener("keydown", function(e){
-  if(e.key === "Escape" && form) closeSheet();
+  if(e.key !== "Escape") return;
+  if(!menuOverlay.hidden) closeMenu();
+  else if(form) closeSheet();
 });
 
 /* ---------- início ---------- */
 /* Identidade acompanha o aparelho: dia = Capítulo & Café, noite = Lua & Capítulo */
 function applyThemeIdentity(){
-  var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var dark = effectiveDark();
   document.getElementById("head-name").textContent = dark ? "Lua & Capítulo" : "Capítulo & Café";
   document.getElementById("head-moon").innerHTML = dark ? I.moon(20) : I.coffee(20);
   document.getElementById("head-coffee").innerHTML = dark ? I.coffee(12) : I.moon(12);
+  document.getElementById("menu-badge").innerHTML = dark ? I.moon(20) : I.coffee(20);
+  document.querySelectorAll("meta[name=\"theme-color\"]").forEach(function(m){
+    m.setAttribute("content", dark ? "#1c0f22" : "#f7ecdc");
+  });
   document.title = (dark ? "Lua & Capítulo" : "Capítulo & Café") + " — app de leitura";
 }
-applyThemeIdentity();
+applyTheme();
 try{
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyThemeIdentity);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 }catch(e){}
+document.getElementById("head-menu").innerHTML = I.menu(20);
 document.getElementById("head-add").innerHTML = I.plus(20);
+document.getElementById("menu-close").innerHTML = I.x(20);
+document.querySelectorAll("[data-ic]").forEach(function(el){ el.innerHTML = I[el.getAttribute("data-ic")](20); });
 document.getElementById("nav-add").innerHTML = I.plus(28);
 var navIcons = { inicio: [I.home(20), "Início"], estante: [I.library(20), "Estante"], numeros: [I.chart(20), "Números"] };
 document.querySelectorAll(".nav-btn").forEach(function(b){
